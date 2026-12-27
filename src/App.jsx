@@ -1,25 +1,47 @@
 import { useEffect, useState } from 'react'
-import { fetchArtworks } from './api/artworks.js'
+import { fetchArtworks, searchArtworks } from './api/artworks.js'
 import ArtworkCard from './components/ArtworkCard.jsx'
+import SearchField from './components/SearchField.jsx'
 import { ARTWORK_IDS } from './data/artworkIds.js'
 import { translate } from './i18n/translate.js'
 
 const LOADING = { status: 'loading' }
+const SEARCH_DELAY_MS = 400
 
 async function loadGallery(signal) {
   const { artworks, incomplete } = await fetchArtworks(ARTWORK_IDS, signal)
-  const translated = await Promise.all(
+  return { artworks: await addTranslations(artworks), incomplete }
+}
+
+async function loadSearch(query, signal) {
+  const { artworks, total } = await searchArtworks(query, signal)
+  return { artworks: await addTranslations(artworks), total }
+}
+
+function addTranslations(artworks) {
+  return Promise.all(
     artworks.map(async (artwork) => ({
       ...artwork,
       titleUk: await translate({ id: artwork.id, field: 'title', text: artwork.title }),
     })),
   )
-  return { artworks: translated, incomplete }
+}
+
+function resultSummary({ artworks, total }) {
+  if (total > artworks.length) return `Showing ${artworks.length} of ${total} artworks`
+  return total === 1 ? '1 artwork' : `${total} artworks`
 }
 
 export default function App() {
   const [gallery, setGallery] = useState(LOADING)
   const [attempt, setAttempt] = useState(0)
+  const [searchText, setSearchText] = useState('')
+  const [search, setSearch] = useState(LOADING)
+  const [searchAttempt, setSearchAttempt] = useState(0)
+
+  const query = searchText.trim()
+  const isSearch = query !== ''
+  const view = isSearch ? search : gallery
 
   useEffect(() => {
     const controller = new AbortController()
@@ -36,9 +58,41 @@ export default function App() {
     return () => controller.abort()
   }, [attempt])
 
+  useEffect(() => {
+    if (!query) return
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      loadSearch(query, controller.signal).then(
+        (result) => {
+          if (!controller.signal.aborted) setSearch({ status: 'ready', ...result })
+        },
+        (error) => {
+          if (!controller.signal.aborted) {
+            setSearch({ status: 'error', message: error.message })
+          }
+        },
+      )
+    }, SEARCH_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [query, searchAttempt])
+
+  function changeSearch(text) {
+    setSearchText(text)
+    // Hide the old results at once, before the delayed request starts.
+    if (text.trim() !== query) setSearch(LOADING)
+  }
+
   function retry() {
-    setGallery(LOADING)
-    setAttempt((n) => n + 1)
+    if (isSearch) {
+      setSearch(LOADING)
+      setSearchAttempt((n) => n + 1)
+    } else {
+      setGallery(LOADING)
+      setAttempt((n) => n + 1)
+    }
   }
 
   return (
@@ -50,29 +104,40 @@ export default function App() {
         </p>
       </header>
       <main className="main">
-        {gallery.status === 'loading' && (
+        <SearchField value={searchText} onChange={changeSearch} />
+        {view.status === 'loading' && (
           <div className="status" role="status">
             <span className="spinner" aria-hidden="true" />
-            <p>Loading artworks…</p>
+            <p>{isSearch ? 'Searching…' : 'Loading artworks…'}</p>
           </div>
         )}
-        {gallery.status === 'error' && (
+        {view.status === 'error' && (
           <div className="status" role="alert">
             <h2 className="status__title">Artworks could not be loaded</h2>
-            <p>{gallery.message}</p>
+            <p>{view.message}</p>
             <button className="button" type="button" onClick={retry}>
               Try again
             </button>
           </div>
         )}
-        {gallery.status === 'ready' && gallery.incomplete && (
+        {view.status === 'ready' && view.incomplete && (
           <p className="notice" role="status">
             Some artworks could not be loaded
           </p>
         )}
-        {gallery.status === 'ready' && (
+        {isSearch && view.status === 'ready' && view.artworks.length === 0 && (
+          <div className="status" role="status">
+            <p>No artworks found</p>
+          </div>
+        )}
+        {isSearch && view.status === 'ready' && view.artworks.length > 0 && (
+          <p className="search-summary" role="status">
+            {resultSummary(view)}
+          </p>
+        )}
+        {view.status === 'ready' && view.artworks.length > 0 && (
           <ul className="grid">
-            {gallery.artworks.map((artwork) => (
+            {view.artworks.map((artwork) => (
               <li key={artwork.id}>
                 <ArtworkCard artwork={artwork} />
               </li>
