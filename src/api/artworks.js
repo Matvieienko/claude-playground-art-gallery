@@ -1,6 +1,7 @@
 // Proxied to the Cleveland Museum of Art API, see vite.config.js.
 const API_URL = '/api/artworks'
 const FIELDS = 'id,title,creators,creation_date,images'
+const DETAIL_FIELDS = 'id,title,title_in_original_language,technique,measurements,description,images'
 const TIMEOUT_MS = 15_000
 const MAX_CONCURRENT_REQUESTS = 5
 const MAX_SEARCH_RESULTS = 20
@@ -52,6 +53,27 @@ export async function searchArtworks(query, signal) {
     artworks: [...matches.values()].slice(0, MAX_SEARCH_RESULTS).map(toArtwork),
     total: matches.size,
   }
+}
+
+/**
+ * Loads the details of one artwork that the cards do not show.
+ * Missing values are null, or empty arrays for the lists.
+ * Throws an Error whose message can be shown to the user.
+ *
+ * @returns {Promise<{
+ *   originalTitle: string | null,
+ *   technique: string | null,
+ *   dimensions: string[],
+ *   description: string[],
+ *   largeImageUrl: string | null,
+ * }>}
+ */
+export async function fetchArtworkDetails(id, signal) {
+  const body = await withTimeout(signal, (loadSignal) =>
+    requestJson(`${API_URL}/${id}?fields=${DETAIL_FIELDS}`, loadSignal),
+  )
+  if (!body?.data?.id) throw new Error(UNEXPECTED_RESPONSE)
+  return toDetails(body.data)
 }
 
 // Loads every painting that the API finds with the given filter.
@@ -194,6 +216,33 @@ function toArtwork(item) {
     imageUrl: textOr(item.images?.web?.url, null),
     imageAlt: title,
   }
+}
+
+function toDetails(item) {
+  const originalTitle = textOr(item.title_in_original_language, null)
+  return {
+    originalTitle: originalTitle === item.title ? null : originalTitle,
+    technique: textOr(item.technique, null),
+    dimensions: textOr(item.measurements, '')
+      .split(';')
+      .map((part) => part.trim())
+      .filter(Boolean),
+    description: htmlToParagraphs(textOr(item.description, '')),
+    largeImageUrl: textOr(item.images?.print?.url, null),
+  }
+}
+
+// Descriptions contain tags such as <em> and <br>. Two line breaks start a new
+// paragraph, a single one can be in the middle of a sentence.
+function htmlToParagraphs(html) {
+  const marked = html
+    .replace(/(?:<br\s*\/?>\s*){2,}|<\/?p\b[^>]*>/gi, '\n\n')
+    .replace(/<br\s*\/?>/gi, ' ')
+  const text = new DOMParser().parseFromString(marked, 'text/html').body.textContent
+  return text
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
 }
 
 function textOr(value, fallback) {

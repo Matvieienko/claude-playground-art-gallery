@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchArtworks, searchArtworks } from './api/artworks.js'
 import ArtworkCard from './components/ArtworkCard.jsx'
+import ArtworkModal from './components/ArtworkModal.jsx'
 import SearchField from './components/SearchField.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
 import { ARTWORK_IDS } from './data/artworkIds.js'
@@ -39,6 +40,7 @@ export default function App() {
   const [searchText, setSearchText] = useState('')
   const [search, setSearch] = useState(LOADING)
   const [searchAttempt, setSearchAttempt] = useState(0)
+  const [selected, setSelected] = useState(null)
 
   const query = searchText.trim()
   const isSearch = query !== ''
@@ -143,12 +145,15 @@ export default function App() {
           <ul className="grid">
             {view.artworks.map((artwork) => (
               <li key={artwork.id}>
-                <ArtworkCard artwork={artwork} />
+                <ArtworkCard artwork={artwork} onOpen={setSelected} />
               </li>
             ))}
           </ul>
         )}
       </main>
+      {selected && (
+        <ArtworkModal artwork={selected} onClose={() => setSelected(null)} />
+      )}
     </>
   )
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-export default function ArtworkCard({ artwork }) {
+export default function ArtworkCard({ artwork, onOpen }) {
   const [imageFailed, setImageFailed] = useState(false)
   const showImage = artwork.imageUrl && !imageFailed
 
@@ -19,7 +19,16 @@ export default function ArtworkCard({ artwork }) {
           <p className="card__no-image">Image unavailable</p>
         )}
       </div>
-      <h2 className="card__title">{artwork.title}</h2>
+      <h2 className="card__title">
+        <button
+          className="card__open"
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => onOpen(artwork)}
+        >
+          {artwork.title}
+        </button>
+      </h2>
       {artwork.titleUk && (
         <p className="card__translation" lang="uk">
           {artwork.titleUk}
