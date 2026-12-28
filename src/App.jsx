@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchArtworks, searchArtworks } from './api/artworks.js'
 import ArtworkCard from './components/ArtworkCard.jsx'
 import SearchField from './components/SearchField.jsx'
+import ThemeToggle from './components/ThemeToggle.jsx'
 import { ARTWORK_IDS } from './data/artworkIds.js'
 import { translate } from './i18n/translate.js'
 
@@ -98,10 +99,13 @@ export default function App() {
   return (
     <>
       <header className="header">
-        <h1 className="header__title">Art Gallery</h1>
-        <p className="header__subtitle">
-          Paintings from the Cleveland Museum of Art
-        </p>
+        <div>
+          <h1 className="header__title">Art Gallery</h1>
+          <p className="header__subtitle">
+            Paintings from the Cleveland Museum of Art
+          </p>
+        </div>
+        <ThemeToggle />
       </header>
       <main className="main">
         <SearchField value={searchText} onChange={changeSearch} />

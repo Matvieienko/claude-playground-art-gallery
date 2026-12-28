@@ -4,11 +4,24 @@
   --text: #1c1b19;
   --muted: #6b6760;
   --line: #dedad3;
+  --button-hover: #3a3833;
 
+  color-scheme: light;
   color: var(--text);
   background: var(--background);
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
+}
+
+:root[data-theme='dark'] {
+  --background: #171614;
+  --frame: #242220;
+  --text: #f0eeea;
+  --muted: #a39e95;
+  --line: #3d3a35;
+  --button-hover: #d3cfc7;
+
+  color-scheme: dark;
 }
 
 * {
@@ -31,6 +44,10 @@ ul {
 }
 
 .header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
   padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(2rem, 4vw, 3.5rem);
 }
 
@@ -45,6 +62,29 @@ ul {
 .header__subtitle {
   margin-top: 0.75rem;
   color: var(--muted);
+}
+
+.theme-toggle {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  background: var(--frame);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
 }
 
 .main {
@@ -214,7 +254,7 @@ ul {
 }
 
 .button:hover {
-  background: #3a3833;
+  background: var(--button-hover);
 }
 
 .button:focus-visible {
