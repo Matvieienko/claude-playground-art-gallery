@@ -11,6 +11,8 @@ export default function ArtworkCard({ artwork, onOpen }) {
           <img
             className="card__image"
             src={artwork.imageUrl}
+            width={artwork.imageWidth}
+            height={artwork.imageHeight}
             alt={artwork.imageAlt}
             loading="lazy"
             onError={() => setImageFailed(true)}

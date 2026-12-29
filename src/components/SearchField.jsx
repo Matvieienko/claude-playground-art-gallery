@@ -4,15 +4,31 @@ export default function SearchField({ value, onChange }) {
       <label className="search__label" htmlFor="search">
         Search the collection
       </label>
-      <input
-        className="search__input"
-        id="search"
-        type="search"
-        placeholder="Artist or title in English"
-        autoComplete="off"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      <div className="search__box">
+        <svg
+          className="search__icon"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="M15.5 15.5L21 21" />
+        </svg>
+        <input
+          className="search__input"
+          id="search"
+          type="search"
+          placeholder="Artist or title in English"
+          autoComplete="off"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </div>
     </div>
   )
 }

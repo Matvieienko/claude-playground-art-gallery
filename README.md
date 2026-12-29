@@ -17,6 +17,7 @@
 - React 19 і JavaScript
 - Vite 8
 - Звичайний CSS
+- Шрифти Cormorant Garamond і Manrope з пакетів Fontsource
 - Oxlint
 - [Cleveland Museum of Art Open Access API](https://openaccess-api.clevelandart.org/)
 - Vercel для хостингу
@@ -61,7 +62,7 @@
 ## Структура
 
 - `src/api/artworks.js` — запити до API музею.
-- `src/components/` — картка, вікно з деталями, поле пошуку та перемикач теми.
+- `src/components/` — банер із картиною (`Hero.jsx`), картка, вікно з деталями, поле пошуку та перемикач теми.
 - `src/data/` — список картин каталогу та українські переклади.
 - `src/i18n/translate.js` — модуль перекладу.
 - `vite.config.js` — проксі для локальної роботи.

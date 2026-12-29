@@ -1,25 +1,33 @@
 :root {
-  --background: #faf9f7;
-  --frame: #f0eeea;
-  --text: #1c1b19;
-  --muted: #6b6760;
-  --line: #dedad3;
-  --button-hover: #3a3833;
+  --background: #f7f2e8;
+  --frame: #ebe3d4;
+  --text: #2b2b2d;
+  --muted: #665f55;
+  --line: #d8cdba;
+  --accent: #9c4a2f;
+  --accent-hover: #7f3a23;
+  --shadow: 0 1.25rem 2.5rem -1.25rem rgb(43 43 45 / 45%);
+
+  --display: 'Cormorant Garamond Variable', Georgia, 'Times New Roman', serif;
+  --sans: 'Manrope Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
 
   color-scheme: light;
   color: var(--text);
   background: var(--background);
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.5;
+  font-family: var(--sans);
+  line-height: 1.6;
+  transition: background-color 0.25s ease;
 }
 
 :root[data-theme='dark'] {
-  --background: #171614;
-  --frame: #242220;
-  --text: #f0eeea;
-  --muted: #a39e95;
-  --line: #3d3a35;
-  --button-hover: #d3cfc7;
+  --background: #161514;
+  --frame: #23211e;
+  --text: #f1e8d8;
+  --muted: #aca292;
+  --line: #3d3830;
+  --accent: #c6985a;
+  --accent-hover: #dab37b;
+  --shadow: 0 1.25rem 2.5rem -1.25rem rgb(0 0 0 / 90%);
 
   color-scheme: dark;
 }
@@ -32,39 +40,40 @@ body,
 h1,
 h2,
 p,
-ul {
+ul,
+figure {
   margin: 0;
+}
+
+body {
+  overflow-wrap: break-word;
 }
 
 .header,
 .main {
-  max-width: 1440px;
+  max-width: 96rem;
   margin-inline: auto;
   padding-inline: clamp(1.25rem, 4vw, 4rem);
 }
 
 .header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(2rem, 4vw, 3.5rem);
+  padding-block: clamp(1rem, 2vw, 1.75rem);
 }
 
 .header__title {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(2.5rem, 6vw, 4.5rem);
-  font-weight: 400;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  font-family: var(--display);
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
 }
 
-.header__subtitle {
-  margin-top: 0.75rem;
-  color: var(--muted);
-}
-
-.theme-toggle {
+.theme-toggle,
+.modal__close {
   display: grid;
   flex-shrink: 0;
   place-items: center;
@@ -76,14 +85,36 @@ ul {
   border: 1px solid var(--muted);
   border-radius: 50%;
   cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 }
 
-.theme-toggle:hover {
-  background: var(--frame);
+.theme-toggle svg,
+.modal__close svg {
+  transition: transform 0.4s ease;
 }
 
-.theme-toggle:focus-visible {
-  outline: 2px solid var(--text);
+.theme-toggle:hover,
+.modal__close:hover {
+  color: var(--background);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.theme-toggle:hover svg {
+  transform: rotate(20deg);
+}
+
+.modal__close:hover svg {
+  transform: rotate(90deg);
+}
+
+.theme-toggle:focus-visible,
+.modal__close:focus-visible,
+.button:focus-visible {
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -91,26 +122,125 @@ ul {
   padding-bottom: 5rem;
 }
 
+.hero {
+  display: grid;
+  gap: 2rem;
+  padding-block: clamp(1.5rem, 3vw, 3rem);
+  border-block: 1px solid var(--line);
+}
+
+.hero__lead {
+  max-width: 14ch;
+  font-family: var(--display);
+  font-size: clamp(2.5rem, 5.6vw, 5.5rem);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+
+.hero__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--frame);
+  box-shadow: var(--shadow);
+}
+
+/* The proportions of the painting in the banner. */
+.hero__placeholder {
+  aspect-ratio: 900 / 562;
+  margin-bottom: 6.5rem;
+  background: var(--frame);
+}
+
+.hero__figure {
+  position: relative;
+  animation: appear 0.7s ease both;
+}
+
+.hero__caption {
+  margin-top: 1.25rem;
+  padding-left: 1rem;
+  border-left: 2px solid var(--accent);
+}
+
+.hero__title {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.hero__translation {
+  color: var(--muted);
+  font-family: var(--display);
+  font-size: 1.1875rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.hero__credit {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: clamp(2rem, 5vw, 5rem);
+  }
+}
+
 .search {
-  max-width: 32rem;
-  margin-bottom: 2.5rem;
+  max-width: 44rem;
+  margin-block: clamp(2rem, 4vw, 3.5rem);
 }
 
 .search__label {
   display: block;
-  margin-bottom: 0.5rem;
-  font-size: 0.9375rem;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.search__box {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--muted);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.search__box:hover {
+  border-color: var(--accent);
+}
+
+.search__box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 2px 0 var(--accent);
+}
+
+.search__icon {
+  flex-shrink: 0;
+  color: var(--accent);
 }
 
 .search__input {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: 0.625rem 0;
   color: var(--text);
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--muted);
   border-radius: 0;
-  font: inherit;
+  font-family: var(--display);
+  font-size: clamp(1.375rem, 3vw, 2rem);
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 .search__input::placeholder {
@@ -118,9 +248,22 @@ ul {
   opacity: 1;
 }
 
+/* Chrome and Safari draw this button in a color of their own. */
+.search__input::-webkit-search-cancel-button {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-left: 0.5rem;
+  appearance: none;
+  background: var(--text);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  cursor: pointer;
+}
+
+/* The line of .search__box shows the focus. The transparent outline becomes
+   visible in the high contrast mode, where shadows are removed. */
 .search__input:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 3px;
+  outline: 2px solid transparent;
 }
 
 .search-summary {
@@ -132,53 +275,58 @@ ul {
   margin-bottom: 2rem;
   padding: 0.75rem 1rem;
   background: var(--frame);
-  border-left: 2px solid var(--text);
+  border-left: 2px solid var(--accent);
 }
 
+/* Masonry: the cards fill the columns from top to bottom. */
 .grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 3rem 2rem;
   padding: 0;
   list-style: none;
+  column-gap: clamp(1.5rem, 3.5vw, 3.5rem);
 }
 
-@media (min-width: 560px) {
+.grid > li {
+  padding-bottom: clamp(2.5rem, 4vw, 4rem);
+  break-inside: avoid;
+}
+
+@media (min-width: 640px) {
   .grid {
-    grid-template-columns: repeat(2, 1fr);
+    columns: 2;
   }
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (min-width: 1200px) {
-  .grid {
-    grid-template-columns: repeat(4, 1fr);
+    columns: 3;
   }
 }
 
 .card {
   position: relative;
+  animation: appear 0.6s ease both;
 }
 
 .card__frame {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 5;
-  margin-bottom: 1.25rem;
-  padding: 1.25rem;
+  margin-bottom: 1.125rem;
   background: var(--frame);
+  transition:
+    box-shadow 0.35s ease,
+    transform 0.35s ease;
 }
 
+.card:hover .card__frame {
+  box-shadow: var(--shadow);
+  transform: translateY(-0.25rem);
+}
+
+/* The limit is for hanging scrolls: these are shown whole, with the background
+   of the frame on both sides. */
 .card__image {
   display: block;
   width: 100%;
-  height: 100%;
-  min-height: 0;
+  height: auto;
+  max-height: 80vh;
   object-fit: contain;
 }
 
@@ -187,24 +335,37 @@ ul {
   font-size: 0.875rem;
 }
 
-.card__title {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1.1875rem;
-  font-weight: 400;
-  line-height: 1.3;
+.card__frame .card__no-image {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
 }
 
+.card__title {
+  font-family: var(--display);
+  font-size: clamp(1.625rem, 2.2vw, 2rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.hero__open,
 .card__open {
+  max-width: 100%;
   padding: 0;
   color: inherit;
   background: none;
   border: 0;
   font: inherit;
+  letter-spacing: inherit;
   text-align: inherit;
+  overflow-wrap: inherit;
   cursor: pointer;
+  transition: color 0.2s ease;
 }
 
-/* Makes the whole card clickable. */
+/* Makes the whole card or banner painting clickable. */
+.hero__open::after,
 .card__open::after {
   position: absolute;
   inset: 0;
@@ -212,29 +373,34 @@ ul {
 }
 
 .card:hover .card__open {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
+  color: var(--accent);
 }
 
+.hero__open:focus-visible,
 .card__open:focus-visible {
   outline: none;
 }
 
+.hero__open:focus-visible::after,
 .card__open:focus-visible::after {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
 .card__translation {
-  margin-top: 0.125rem;
+  margin-top: 0.25rem;
   color: var(--muted);
-  font-size: 0.9375rem;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 .card__artist {
   margin-top: 0.75rem;
   font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 .card__date {
@@ -243,23 +409,28 @@ ul {
 }
 
 .modal {
-  width: min(75rem, 100% - 2rem);
+  width: min(84rem, 100% - 2rem);
   max-width: none;
   max-height: none;
   padding: 0;
   overflow: hidden;
   color: var(--text);
   background: var(--background);
-  border: 1px solid var(--line);
+  border: 0;
+}
+
+.modal[open] {
+  animation: appear 0.35s ease both;
 }
 
 /* No variables here: older browsers do not pass them to ::backdrop. */
 .modal::backdrop {
-  background: rgb(28 27 25 / 60%);
+  background: rgb(43 43 45 / 70%);
+  animation: fade 0.35s ease both;
 }
 
 :root[data-theme='dark'] .modal::backdrop {
-  background: rgb(0 0 0 / 75%);
+  background: rgb(0 0 0 / 80%);
 }
 
 .modal__content {
@@ -273,37 +444,15 @@ ul {
   z-index: 1;
   display: flex;
   justify-content: flex-end;
-  padding: 0.5rem;
+  padding: 0.75rem;
   background: var(--background);
-}
-
-.modal__close {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  color: var(--text);
-  background: transparent;
-  border: 1px solid var(--muted);
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.modal__close:hover {
-  background: var(--frame);
-}
-
-.modal__close:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 3px;
 }
 
 .modal__frame {
   display: grid;
   place-items: center;
   height: 55dvh;
-  padding: 1.25rem;
+  padding: 1rem;
   background: var(--frame);
 }
 
@@ -325,36 +474,44 @@ ul {
 
 .modal__body {
   padding: 1.5rem 1.25rem 2rem;
-  overflow-wrap: break-word;
 }
 
 .modal__body:focus-visible {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
 .modal__title {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(1.5rem, 3vw, 2.125rem);
-  font-weight: 400;
-  line-height: 1.2;
+  font-family: var(--display);
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
 .modal__translation {
-  margin-top: 0.375rem;
+  margin-top: 0.5rem;
   color: var(--muted);
-  font-size: 1.0625rem;
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 .modal__artist {
   margin-top: 1.25rem;
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .modal__date {
   color: var(--muted);
 }
 
-.modal__facts {
+.modal__facts,
+.modal__description,
+.modal__status {
   display: grid;
   gap: 1rem;
   margin: 1.5rem 0 0;
@@ -371,29 +528,16 @@ ul {
   margin: 0;
 }
 
-.modal__description {
-  display: grid;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--line);
-}
-
 .modal__status {
-  display: grid;
   justify-items: start;
-  gap: 1rem;
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
   color: var(--muted);
-  border-top: 1px solid var(--line);
 }
 
 @media (min-width: 900px) {
   .modal__content {
     display: grid;
-    grid-template: 'frame bar' auto 'frame body' minmax(0, 1fr) / 1.3fr 1fr;
-    height: min(50rem, 100dvh - 4rem);
+    grid-template: 'frame bar' auto 'frame body' minmax(0, 1fr) / 1.5fr 1fr;
+    height: min(56rem, 100dvh - 4rem);
     overflow: hidden;
   }
 
@@ -410,7 +554,7 @@ ul {
 
   .modal__body {
     grid-area: body;
-    padding: 0.5rem 2rem 2.5rem;
+    padding: 0.5rem 2.5rem 2.5rem;
     overflow-y: auto;
   }
 }
@@ -427,18 +571,34 @@ ul {
 
 .status__title {
   color: var(--text);
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1.5rem;
-  font-weight: 400;
+  font-family: var(--display);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.1;
 }
 
 .spinner {
   width: 2rem;
   height: 2rem;
   border: 2px solid var(--line);
-  border-top-color: var(--text);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.9s linear infinite;
+}
+
+.button {
+  padding: 0.75rem 1.75rem;
+  color: var(--background);
+  background: var(--accent);
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.button:hover {
+  background: var(--accent-hover);
 }
 
 @keyframes spin {
@@ -447,26 +607,36 @@ ul {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    animation-duration: 4s;
+@keyframes fade {
+  from {
+    opacity: 0;
   }
 }
 
-.button {
-  padding: 0.625rem 1.5rem;
-  color: var(--background);
-  background: var(--text);
-  border: 0;
-  font: inherit;
-  cursor: pointer;
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
 }
 
-.button:hover {
-  background: var(--button-hover);
-}
+@media (prefers-reduced-motion: reduce) {
+  /* !important, because * is weaker than the class selectors above. */
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
 
-.button:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 3px;
+  .card:hover .card__frame,
+  .theme-toggle:hover svg,
+  .modal__close:hover svg {
+    transform: none;
+  }
+
+  .spinner {
+    animation: spin 4s linear infinite !important;
+  }
 }

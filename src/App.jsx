@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { fetchArtworks, searchArtworks } from './api/artworks.js'
 import ArtworkCard from './components/ArtworkCard.jsx'
 import ArtworkModal from './components/ArtworkModal.jsx'
+import Hero from './components/Hero.jsx'
 import SearchField from './components/SearchField.jsx'
 import ThemeToggle from './components/ThemeToggle.jsx'
-import { ARTWORK_IDS } from './data/artworkIds.js'
+import { ARTWORK_IDS, HERO_ARTWORK_ID } from './data/artworkIds.js'
 import { translate } from './i18n/translate.js'
 
 const LOADING = { status: 'loading' }
@@ -45,6 +46,7 @@ export default function App() {
   const query = searchText.trim()
   const isSearch = query !== ''
   const view = isSearch ? search : gallery
+  const heroArtwork = gallery.artworks?.find(({ id }) => id === HERO_ARTWORK_ID) ?? null
 
   useEffect(() => {
     const controller = new AbortController()
@@ -101,15 +103,15 @@ export default function App() {
   return (
     <>
       <header className="header">
-        <div>
-          <h1 className="header__title">Art Gallery</h1>
-          <p className="header__subtitle">
-            Paintings from the Cleveland Museum of Art
-          </p>
-        </div>
+        <h1 className="header__title">Art Gallery</h1>
         <ThemeToggle />
       </header>
       <main className="main">
+        <Hero
+          artwork={heroArtwork}
+          loading={gallery.status === 'loading'}
+          onOpen={setSelected}
+        />
         <SearchField value={searchText} onChange={changeSearch} />
         {view.status === 'loading' && (
           <div className="status" role="status">

@@ -214,6 +214,10 @@ function toArtwork(item) {
     artist: artistNames(item.creators) || 'Unknown artist',
     date: textOr(item.creation_date, 'Date unknown'),
     imageUrl: textOr(item.images?.web?.url, null),
+    // The API sends the size as strings. Without it the page still works, but
+    // cannot reserve the place of an image before it loads.
+    imageWidth: Number(item.images?.web?.width) || undefined,
+    imageHeight: Number(item.images?.web?.height) || undefined,
     imageAlt: title,
   }
 }
