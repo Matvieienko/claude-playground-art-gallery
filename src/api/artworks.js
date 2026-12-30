@@ -4,8 +4,12 @@ const FIELDS = 'id,title,creators,creation_date,images'
 const DETAIL_FIELDS = 'id,title,title_in_original_language,technique,measurements,description,images'
 const TIMEOUT_MS = 15_000
 const MAX_CONCURRENT_REQUESTS = 5
-const MAX_SEARCH_RESULTS = 20
-const SEARCH_PAGE_SIZE = 1000 // the most the API returns at once
+const BATCH_SIZE = 20
+// The API needs 20 seconds or more for 1000 paintings, but a few for 100.
+const CANDIDATE_PAGE_SIZE = 100
+// See nextSource.
+const PAGE_SIZE_STEP = 10
+const MAX_PASSES = 3
 const UNEXPECTED_RESPONSE = 'The museum service sent an unexpected response.'
 // Letters that Unicode normalization does not split into a base letter and an accent.
 const PLAIN_LETTERS = { ø: 'o', ł: 'l', æ: 'ae', ß: 'ss' }
@@ -16,43 +20,43 @@ const PLAIN_LETTERS = { ø: 'o', ł: 'l', æ: 'ae', ß: 'ss' }
  * The timeout covers the whole load. Artworks that failed or did not arrive in
  * time are left out, and `incomplete` is then true.
  * If nothing was loaded, throws an Error whose message can be shown to the user.
+ * Pass `next` to fetchMoreArtworks to get other paintings.
  *
- * @returns {Promise<{ artworks: object[], incomplete: boolean }>}
+ * @returns {Promise<{ artworks: object[], incomplete: boolean, next: object }>}
  */
-export function fetchArtworks(ids, signal) {
-  return withTimeout(signal, (loadSignal) => loadArtworks(ids, loadSignal))
+export async function fetchArtworks(ids, signal) {
+  const result = await withTimeout(signal, (loadSignal) => loadArtworks(ids, loadSignal))
+  return { ...result, next: startPosition([null], ids) }
+}
+
+/**
+ * Loads the next batch of the museum's CC0 paintings that have an image, without
+ * the ones given to fetchArtworks. See searchArtworks about the result and errors.
+ *
+ * @returns {Promise<{ artworks: object[], next: object | null, missing: boolean }>}
+ */
+export function fetchMoreArtworks(signal, position) {
+  return loadBatch('', position, signal)
 }
 
 /**
  * Searches the museum's CC0 paintings that have an image. A painting matches
  * when its title or its artist names contain every word of the query. Case and
  * accents are ignored.
- * Returns the first results and the total number of matches.
- * Throws an Error whose message can be shown to the user.
+ * Returns one batch of results. `next` is null when there are no more results.
+ * Otherwise pass it with the same query to get the next batch. It is never
+ * changed, so a failed call can be repeated with the same value.
+ * If only a part of a batch could be loaded, returns that part, and `next` then
+ * repeats the failed requests. So a later batch can turn out to be empty.
+ * `missing` is true when the last batch is returned, but the API did not give all
+ * the paintings that it counted. Some results can then be absent.
+ * If nothing was loaded, throws an Error whose message can be shown to the user.
  *
- * @returns {Promise<{ artworks: object[], total: number }>}
+ * @returns {Promise<{ artworks: object[], next: object | null, missing: boolean }>}
  */
-export async function searchArtworks(query, signal) {
-  const words = toWords(query)
-  if (words.length === 0) return { artworks: [], total: 0 }
-
-  // The API filters are too loose: `title` also covers alternate titles, and
-  // `artists` is fuzzy ("Gogh" finds every "van"). So they only supply
-  // candidates, and all of these are checked here before they are counted.
-  const candidates = await withTimeout(signal, (loadSignal) =>
-    Promise.all([
-      fetchCandidates('title', query, loadSignal),
-      fetchCandidates('artists', query, loadSignal),
-    ]),
-  )
-  const matches = new Map()
-  for (const item of candidates.flat()) {
-    if (item?.id && matchesWords(item, words)) matches.set(item.id, item)
-  }
-  return {
-    artworks: [...matches.values()].slice(0, MAX_SEARCH_RESULTS).map(toArtwork),
-    total: matches.size,
-  }
+export async function searchArtworks(query, signal, position) {
+  if (toWords(query).length === 0) return { artworks: [], next: null, missing: false }
+  return loadBatch(query, position ?? startPosition(['title', 'artists']), signal)
 }
 
 /**
@@ -76,28 +80,102 @@ export async function fetchArtworkDetails(id, signal) {
   return toDetails(body.data)
 }
 
-// Loads every painting that the API finds with the given filter.
-async function fetchCandidates(filter, query, signal) {
-  const first = await fetchCandidatePage(filter, query, 0, signal)
-  const otherPages = []
-  for (let skip = SEARCH_PAGE_SIZE; skip < first.total; skip += SEARCH_PAGE_SIZE) {
-    otherPages.push(fetchCandidatePage(filter, query, skip, signal))
+// A position in a list of paintings: the API filters that still have pages to
+// load, the matches that were found but not returned yet, the ids of all matches,
+// and whether a filter ended without all of its paintings. The filter null
+// stands for all paintings.
+function startPosition(filters, seenIds = []) {
+  return {
+    sources: filters.map((filter) => ({ filter, pass: 0, skip: 0, ids: new Set() })),
+    found: [],
+    seenIds: new Set(seenIds),
+    missing: false,
   }
-  const others = await Promise.all(otherPages)
-  return [first, ...others].flatMap((page) => page.items)
 }
 
-async function fetchCandidatePage(filter, query, skip, signal) {
+async function loadBatch(query, position, signal) {
+  const { sources, found, seenIds, missing } = await findMatches(query, position, signal)
+  const waiting = found.slice(BATCH_SIZE)
+  const hasMore = waiting.length > 0 || sources.length > 0
+  return {
+    artworks: found.slice(0, BATCH_SIZE).map(toArtwork),
+    next: hasMore ? { sources, found: waiting, seenIds, missing } : null,
+    missing: missing && !hasMore,
+  }
+}
+
+// Loads pages of candidates until there is one match more than a batch needs,
+// which shows that another batch exists, or until the API has no more pages.
+// The API filters are too loose: `title` also covers alternate titles, and
+// `artists` is fuzzy ("Gogh" finds every "van"). So they only supply
+// candidates, and all of these are checked here before they are returned.
+// When a page fails, the matches found so far are returned, if there are any.
+async function findMatches(query, position, signal) {
+  const words = toWords(query)
+  let { sources, missing } = position
+  const found = [...position.found]
+  const seenIds = new Set(position.seenIds)
+
+  while (found.length <= BATCH_SIZE && sources.length > 0) {
+    const results = await Promise.allSettled(
+      sources.map((source) => fetchCandidatePage(source, query, signal)),
+    )
+    signal.throwIfAborted()
+    for (const item of results.flatMap(({ value }) => value?.items ?? [])) {
+      if (item?.id && !seenIds.has(item.id) && matchesWords(item, words)) {
+        seenIds.add(item.id)
+        found.push(item)
+      }
+    }
+    // A failed page stays in the list, so that the next call repeats it.
+    const moved = sources
+      .map((source, i) => (results[i].value ? nextSource(source, results[i].value) : source))
+      .filter(Boolean)
+    sources = moved.filter(({ pass }) => pass < MAX_PASSES)
+    if (sources.length < moved.length) missing = true
+
+    const failure = results.find(({ status }) => status === 'rejected')
+    if (failure) {
+      if (found.length === 0) throw failure.reason
+      break
+    }
+  }
+  return { sources, found, seenIds, missing }
+}
+
+// Returns the source moved to its next page, or null when it is complete. If some
+// paintings are still missing after the last pass, `pass` is then MAX_PASSES.
+// The API has no stable order: a painting can be on two pages, and another one
+// then on none. If some are missing after the last page, the pages are loaded
+// again in another size, because the API caches the answers to equal requests.
+function nextSource({ filter, pass, skip, ids }, { items, total }) {
+  const allIds = new Set(ids)
+  for (const item of items) if (item?.id) allIds.add(item.id)
+  if (allIds.size >= total) return null
+
+  const nextSkip = skip + pageSize(pass)
+  if (nextSkip < total) return { filter, pass, skip: nextSkip, ids: allIds }
+  return { filter, pass: pass + 1, skip: 0, ids: allIds }
+}
+
+function pageSize(pass) {
+  return CANDIDATE_PAGE_SIZE - pass * PAGE_SIZE_STEP
+}
+
+// Each page has its own timeout, because one search can need many pages.
+async function fetchCandidatePage({ filter, pass, skip }, query, signal) {
   const params = new URLSearchParams({
-    [filter]: query,
+    ...(filter && { [filter]: query }),
     type: 'Painting',
     cc0: '',
     has_image: '1',
-    limit: SEARCH_PAGE_SIZE,
+    limit: pageSize(pass),
     skip,
     fields: FIELDS,
   })
-  const body = await requestJson(`${API_URL}/?${params}`, signal)
+  const body = await withTimeout(signal, (loadSignal) =>
+    requestJson(`${API_URL}/?${params}`, loadSignal),
+  )
   const total = body?.info?.total
   if (!Array.isArray(body?.data) || !Number.isInteger(total)) {
     throw new Error(UNEXPECTED_RESPONSE)
