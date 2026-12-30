@@ -11,8 +11,7 @@
   --display: 'Cormorant Garamond Variable', Georgia, 'Times New Roman', serif;
   --sans: 'Manrope Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
 
-  /* The sticky parts of the page: they must not cover the focused element or the
-     target of a link. */
+  /* The sticky parts of the page: they must not cover the focused element. */
   --header-height: 3.75rem;
   --search-height: 4rem;
   scroll-padding-top: calc(var(--header-height) + var(--search-height) + 0.5rem);
@@ -97,7 +96,8 @@ body {
   position: relative;
   display: flex;
   align-items: center;
-  gap: clamp(0.5rem, 2.5vw, 2rem);
+  justify-content: space-between;
+  gap: 1rem;
   height: var(--header-height);
 }
 
@@ -112,30 +112,17 @@ body {
 
 .header__title {
   font-family: var(--display);
-  font-size: clamp(1.375rem, 1rem + 2.4vw, 3rem);
+  font-size: 1.625rem;
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
 
-.header__nav {
-  display: flex;
-  gap: clamp(0.75rem, 2.5vw, 2rem);
-  margin-left: auto;
-}
-
-.header__link {
-  padding-block: 0.625rem;
-  color: var(--text);
-  font-size: clamp(0.8125rem, 0.7rem + 0.5vw, 1rem);
-  font-weight: 600;
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
-
-.header__link:hover {
-  color: var(--accent);
+@media (min-width: 900px) {
+  .header__title {
+    font-size: 2.5rem;
+  }
 }
 
 .link {
@@ -149,7 +136,6 @@ body {
 }
 
 .theme-toggle,
-.back-to-top,
 .modal__close {
   display: grid;
   flex-shrink: 0;
@@ -191,7 +177,7 @@ body {
 
 .theme-toggle:focus-visible,
 .back-to-top:focus-visible,
-.header__link:focus-visible,
+.header__title:focus-visible,
 .link:focus-visible,
 .modal__close:focus-visible,
 .button:focus-visible {
@@ -199,14 +185,32 @@ body {
   outline-offset: 3px;
 }
 
-/* Sticky and not fixed: it moves with the page when the dialog hides the
-   scrollbar. The negative margin takes its place out of the page height. */
+/* Sticky and not fixed: it stops above the footer. The negative margin takes its
+   place out of the page height. */
 .back-to-top {
+  --edge: clamp(1rem, 2.5vw, 2rem);
   position: sticky;
-  bottom: 1.25rem;
+  bottom: var(--edge);
   z-index: 2;
-  margin: -2.75rem 1.25rem 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  margin: calc(-2.75rem - var(--edge)) var(--edge) var(--edge) auto;
+  padding-inline: 1rem 1.25rem;
+  color: var(--text);
   background: var(--background);
+  border: 1px solid var(--muted);
+  border-radius: 1.375rem;
+  box-shadow: 0 0.5rem 1.25rem -0.5rem rgb(0 0 0 / 40%);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .hero {
@@ -300,7 +304,8 @@ body {
 }
 
 /* The scroll padding includes the search bar, which is inside this section. The
-   height keeps the bar in place when the list is short. */
+   height keeps the bar in place when the list is short. The space at the bottom is
+   for the "Back to top" button. */
 .collection {
   min-height: calc(100svh - var(--header-height));
   padding-bottom: 5rem;
@@ -753,83 +758,27 @@ body {
   text-align: center;
 }
 
-.about {
-  display: grid;
-  gap: 1.5rem;
-  padding-block: clamp(2.5rem, 5vw, 5rem);
-  border-top: 1px solid var(--line);
-  scroll-margin-top: calc(-1 * var(--search-height) - 0.5rem);
-}
-
-.about__title {
-  font-family: var(--display);
-  font-size: clamp(2rem, 4.4vw, 4rem);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.03em;
-}
-
-.about__body {
-  display: grid;
-  gap: 1rem;
-  max-width: 44rem;
-}
-
-.about__facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
-  gap: 1.25rem;
-  margin: 0.5rem 0;
-  padding-block: 1.5rem;
-  border-block: 1px solid var(--line);
-}
-
-.about__facts dt {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.about__facts dd {
-  margin: 0;
-  font-family: var(--display);
-  font-size: 1.5rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.about__sources {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-@media (min-width: 900px) {
-  .about {
-    grid-template-columns: 1fr 1fr;
-    gap: clamp(2rem, 5vw, 5rem);
-  }
-}
-
 .footer {
+  color: var(--muted);
   background: var(--frame);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
 }
 
-/* The space at the bottom is for the "Back to top" button. */
 .footer__inner {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-  gap: 2rem clamp(1.5rem, 3.5vw, 3.5rem);
-  padding-block: clamp(2rem, 4vw, 3.5rem) 5.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding-block: 1.25rem;
 }
 
-.footer__title {
-  margin-bottom: 0.5rem;
-  font-family: var(--display);
-  font-size: 1.5rem;
-  font-weight: 600;
-  /* The zero of "CC0" looks like the letter "o" without this. */
-  font-variant-numeric: lining-nums;
-  line-height: 1.2;
+.footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  padding: 0;
+  list-style: none;
 }
 
 @keyframes spin {

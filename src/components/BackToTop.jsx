@@ -29,23 +29,22 @@ export default function BackToTop({ focusRef }) {
     <button
       className="back-to-top"
       type="button"
-      aria-label="Back to top"
-      title="Back to top"
       onClick={goToTop}
     >
       <svg
-        width="24"
-        height="24"
+        width="18"
+        height="18"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden="true"
       >
         <path d="M12 19V5M6 11l6-6 6 6" />
       </svg>
+      Back to top
     </button>
   )
 }

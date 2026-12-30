@@ -1,7 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { fetchArtworks, fetchMoreArtworks, searchArtworks } from './api/artworks.js'
-import About from './components/About.jsx'
 import ArtworkModal from './components/ArtworkModal.jsx'
 import BackToTop from './components/BackToTop.jsx'
 import Footer from './components/Footer.jsx'
@@ -51,42 +50,6 @@ function resultSummary({ batches, next }) {
   return count === 1 ? '1 artwork' : `${count} artworks`
 }
 
-const USER_INPUT = ['wheel', 'touchmove', 'pointerdown', 'keydown']
-
-/**
- * Scrolls to the target of the page address, such as #about. The browser looks
- * for it before React adds it to the page, so it cannot do this itself. The
- * catalogue then loads above the target and moves it, so the scroll is repeated
- * when `settled` becomes true, unless the user has already done something. A click
- * on a link such as #about is different: it sets a new target.
- */
-function useAddressTarget(settled) {
-  const done = useRef(false)
-
-  useLayoutEffect(() => {
-    if (done.current) return
-    const target = document.getElementById(window.location.hash.slice(1))
-    target?.scrollIntoView({ behavior: 'instant' })
-    if (settled) {
-      done.current = true
-      return
-    }
-    const stop = () => {
-      done.current = true
-    }
-    // Comes after the pointerdown or keydown of the same click.
-    const setTarget = (event) => {
-      if (event.target.closest('a[href^="#"]')) done.current = false
-    }
-    USER_INPUT.forEach((type) => window.addEventListener(type, stop, { passive: true }))
-    window.addEventListener('click', setTarget)
-    return () => {
-      USER_INPUT.forEach((type) => window.removeEventListener(type, stop))
-      window.removeEventListener('click', setTarget)
-    }
-  }, [settled])
-}
-
 export default function App() {
   const [gallery, setGallery] = useState(LOADING)
   const [attempt, setAttempt] = useState(0)
@@ -99,7 +62,7 @@ export default function App() {
   const moreButton = useRef(null)
   const grid = useRef(null)
   const collection = useRef(null)
-  const firstLink = useRef(null)
+  const title = useRef(null)
 
   const query = searchText.trim()
   const isSearch = query !== ''
@@ -107,8 +70,6 @@ export default function App() {
   const artworks = useMemo(() => view.batches?.flat() ?? [], [view.batches])
   const isEmpty = artworks.length === 0
   const heroArtwork = gallery.batches?.[0].find(({ id }) => id === HERO_ARTWORK_ID) ?? null
-
-  useAddressTarget(gallery.status !== 'loading')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -212,96 +173,91 @@ export default function App() {
     <>
       <header className="header">
         <div className="header__inner">
-          <h1 className="header__title">Art Gallery</h1>
-          <nav className="header__nav" aria-label="Main">
-            <a className="header__link" href="#collection" ref={firstLink}>
-              Collection
-            </a>
-            <a className="header__link" href="#about">
-              About
-            </a>
-          </nav>
+          <h1 className="header__title" ref={title} tabIndex={-1}>
+            Art Gallery
+          </h1>
           <ThemeToggle />
         </div>
       </header>
-      <main className="main">
-        <Hero
-          artwork={heroArtwork}
-          loading={gallery.status === 'loading'}
-          onOpen={setSelected}
-        />
-        <section
-          className="collection"
-          id="collection"
-          aria-label="Collection"
-          ref={collection}
-        >
-          <SearchField value={searchText} onChange={changeSearch} />
-          {view.status === 'loading' && (
-            <div className="status" role="status">
-              <span className="spinner" aria-hidden="true" />
-              <p>{isSearch ? 'Searching…' : 'Loading artworks…'}</p>
-            </div>
-          )}
-          {view.status === 'error' && (
-            <div className="status" role="alert">
-              <h2 className="status__title">Artworks could not be loaded</h2>
-              <p>{view.message}</p>
-              <button className="button" type="button" onClick={retry}>
-                Try again
-              </button>
-            </div>
-          )}
-          {view.status === 'ready' && view.incomplete && (
-            <p className="notice" role="status">
-              Some artworks could not be loaded
-            </p>
-          )}
-          {isSearch && view.status === 'ready' && isEmpty && (
-            <div className="status" role="status">
-              <p>No artworks found</p>
-            </div>
-          )}
-          {isSearch && view.status === 'ready' && !isEmpty && (
-            <p className="search-summary" role="status">
-              {resultSummary(view)}
-            </p>
-          )}
-          {!isEmpty && (
-            <MasonryGrid
-              key={isSearch ? 'search-grid' : 'gallery-grid'}
-              ref={grid}
-              artworks={artworks}
-              onOpen={setSelected}
-            />
-          )}
-          {/* At the end of the list, where the button was. */}
-          {view.missing && (
-            <p className="notice" role="status">
-              Some artworks could not be loaded
-            </p>
-          )}
-          {view.next && (
-            <div className="more" key={isSearch ? 'search' : 'gallery'}>
-              {view.more === 'error' && <p role="alert">{view.moreMessage}</p>}
-              <button
-                className="button"
-                type="button"
-                ref={moreButton}
-                aria-disabled={view.more === 'loading'}
-                onClick={loadMore}
-              >
-                {view.more === 'loading' && 'Loading…'}
-                {view.more === 'error' && 'Try again'}
-                {view.more === 'idle' && 'Load more'}
-              </button>
-            </div>
-          )}
-        </section>
-        <About />
-      </main>
+      {/* The button stays in this part of the page, so it never covers the footer. */}
+      <div>
+        <main className="main">
+          <Hero
+            artwork={heroArtwork}
+            loading={gallery.status === 'loading'}
+            onOpen={setSelected}
+          />
+          <section
+            className="collection"
+            aria-label="Collection"
+            ref={collection}
+          >
+            <SearchField value={searchText} onChange={changeSearch} />
+            {view.status === 'loading' && (
+              <div className="status" role="status">
+                <span className="spinner" aria-hidden="true" />
+                <p>{isSearch ? 'Searching…' : 'Loading artworks…'}</p>
+              </div>
+            )}
+            {view.status === 'error' && (
+              <div className="status" role="alert">
+                <h2 className="status__title">Artworks could not be loaded</h2>
+                <p>{view.message}</p>
+                <button className="button" type="button" onClick={retry}>
+                  Try again
+                </button>
+              </div>
+            )}
+            {view.status === 'ready' && view.incomplete && (
+              <p className="notice" role="status">
+                Some artworks could not be loaded
+              </p>
+            )}
+            {isSearch && view.status === 'ready' && isEmpty && (
+              <div className="status" role="status">
+                <p>No artworks found</p>
+              </div>
+            )}
+            {isSearch && view.status === 'ready' && !isEmpty && (
+              <p className="search-summary" role="status">
+                {resultSummary(view)}
+              </p>
+            )}
+            {!isEmpty && (
+              <MasonryGrid
+                key={isSearch ? 'search-grid' : 'gallery-grid'}
+                ref={grid}
+                artworks={artworks}
+                onOpen={setSelected}
+              />
+            )}
+            {/* At the end of the list, where the button was. */}
+            {view.missing && (
+              <p className="notice" role="status">
+                Some artworks could not be loaded
+              </p>
+            )}
+            {view.next && (
+              <div className="more" key={isSearch ? 'search' : 'gallery'}>
+                {view.more === 'error' && <p role="alert">{view.moreMessage}</p>}
+                <button
+                  className="button"
+                  type="button"
+                  ref={moreButton}
+                  aria-disabled={view.more === 'loading'}
+                  onClick={loadMore}
+                >
+                  {view.more === 'loading' && 'Loading…'}
+                  {view.more === 'error' && 'Try again'}
+                  {view.more === 'idle' && 'Load more'}
+                </button>
+              </div>
+            )}
+          </section>
+        </main>
+        <BackToTop focusRef={title} />
+      </div>
       <Footer />
-      <BackToTop focusRef={firstLink} />
       {selected && (
         <ArtworkModal artwork={selected} onClose={() => setSelected(null)} />
       )}
